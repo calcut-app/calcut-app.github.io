@@ -21,6 +21,7 @@
     h1 { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 24px; line-height: 1.2; margin-bottom: 8px; letter-spacing: -0.02em; }
     p { font-size: 16px; line-height: 1.5; }
     label { display: block; font-weight: 500; font-size: 16px; line-height: 1.4; margin: 24px 0 8px; }
+    #line:empty { display: none; }
     textarea { width: 100%; min-height: 96px; padding: 14px; font-family: inherit; font-size: 16px; color: #1A1A1A; background: #FFFFFF;
       border: 1.5px solid #D0D0D0; border-radius: 12px; resize: vertical; -webkit-appearance: none; }
     textarea:focus { border-color: #FF5C00; outline: 2px solid #FFD4BD; }
@@ -42,7 +43,7 @@
     </div>
     <form id="form" hidden novalidate>
       <label for="note" id="ask"></label>
-      <textarea id="note" maxlength="1000" placeholder="Optional" aria-describedby="err"></textarea>
+      <textarea id="note" maxlength="1000" placeholder="Type here (optional)" aria-describedby="err"></textarea>
       <p class="err" id="err" aria-live="polite"></p>
       <button id="send" type="submit">Send</button>
     </form>
@@ -94,7 +95,15 @@
         $('title').textContent = "Thanks, that's saved";
         $('line').textContent = 'You picked: ' + pick[0];
         $('ask').textContent = pick[1];
+        if (reason === 'other') {
+          // They tapped to type, so the page is the typing box, not a thank-you.
+          $('title').textContent = 'What made you stop?';
+          $('line').textContent = '';
+          $('ask').textContent = 'Tell us in your own words.';
+          $('note').placeholder = 'Type here';
+        }
         $('form').hidden = false;
+        if (reason === 'other') $('note').focus();
         const until = r.access_until ? new Date(r.access_until) : null;
         if (until && until > new Date()) {
           const far = until - new Date() > 180 * 86400000;
