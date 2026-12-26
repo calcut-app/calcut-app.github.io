@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>What made you stop? | CalCut</title>
+  <!-- Opened from the cancellation email: why.html?c=<the cancellation's random id>&r=<reason>. Saves the tap through the
+       save_cancel_reason database function (app repo: expo/scripts/cancel-email). No pixel or analytics on this page. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif; background: #F5F5F5; color: #1A1A1A;
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; -webkit-font-smoothing: antialiased; }
+    .card { background: #FFFFFF; border-radius: 20px; padding: 32px 24px; width: 100%; max-width: 440px; }
+    .wordmark { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 24px; text-align: center; margin-bottom: 24px; letter-spacing: -0.02em; }
+    .wordmark span { color: #FF5C00; }
+    h1 { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 24px; line-height: 1.2; margin-bottom: 8px; letter-spacing: -0.02em; }
+    p { font-size: 16px; line-height: 1.5; }
+    label { display: block; font-weight: 500; font-size: 16px; line-height: 1.4; margin: 24px 0 8px; }
+    textarea { width: 100%; min-height: 96px; padding: 14px; font-family: inherit; font-size: 16px; color: #1A1A1A; background: #FFFFFF;
+      border: 1.5px solid #D0D0D0; border-radius: 12px; resize: vertical; -webkit-appearance: none; }
+    textarea:focus { border-color: #FF5C00; outline: 2px solid #FFD4BD; }
+    button { width: 100%; padding: 16px; margin-top: 8px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 16px;
+      color: #FFFFFF; background: #FF5C00; border: none; border-radius: 14px; cursor: pointer; }
+    button:disabled { background: #767676; cursor: default; }
+    .err { color: #B3261E; font-size: 14px; line-height: 1.4; min-height: 20px; margin-top: 6px; }
+    .back { margin-top: 24px; font-size: 14px; color: #5E5E5E; }
+    .back a { color: #5E5E5E; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="wordmark">Cal<span>Cut</span></div>
+    <div aria-live="polite">
+      <h1 id="title">Saving your answer…</h1>
+      <p id="line"></p>
+    </div>
+    <form id="form" hidden novalidate>
+      <label for="note" id="ask"></label>
+      <textarea id="note" maxlength="1000" placeholder="Optional" aria-describedby="err"></textarea>
+      <p class="err" id="err" aria-live="polite"></p>
+      <button id="send" type="submit">Send</button>
+    </form>
+    <button id="retry" type="button" hidden>Try again</button>
+    <p class="back" id="back" hidden>Changed your mind? You have full access until <span id="until"></span>.<br>
+      <a href="https://apps.apple.com/account/subscriptions">Turn CalCut back on</a></p>
+  </main>
+  <noscript><p>Please reply to the email instead, and tell us what made you stop.</p></noscript>
+  <script>
+    const URL_ = 'https://bodewohasqeehdwkpqen.supabase.co/rest/v1/rpc/save_cancel_reason';
+    const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJvZGV3b2hhc3FlZWhkd2twcWVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU1NDUyNDMsImV4cCI6MjA5MTEyMTI0M30.vYwZzv8LZnd0xSdALYM-ESPtL9DFs_g0_d5bIlwYJAo';
+    // The reason ids are the database's (save_cancel_reason). Label, then the question it opens.
+    const REASONS = {
+      price: ['It costs too much', 'What price would feel fair to you?'],
+      logging_slow: ['Logging food took too long', 'Which part slowed you down?'],
+      numbers_off: ['The calorie numbers felt off', 'Which food was wrong?'],
+      steps_off: ["My steps didn't count properly", 'What were you using: your phone, a watch or something else?'],
+      not_used: ["I didn't use it enough", 'What would have helped?'],
+      free_week_only: ['I only wanted the free week', 'What would have made you stay?'],
+      other: ['Something else', 'What was it?'],
+    };
+    const $ = (id) => document.getElementById(id);
+    const q = new URLSearchParams(location.search);
+    const id = q.get('c') || '', reason = q.get('r') || '';
+    const pick = Object.prototype.hasOwnProperty.call(REASONS, reason) ? REASONS[reason] : null;
+
+    async function save(note) {
+      const res = await fetch(URL_, {
+        method: 'POST',
+        headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_id: id, p_reason: reason, p_note: note || null }),
+      });
+      if (!res.ok) throw new Error('save failed ' + res.status);
+      return res.json();
+    }
+
+    function dead() {
+      $('title').textContent = "This link doesn't work any more";
+      $('line').textContent = "Reply to our email instead and tell us what made you stop. We read every answer.";
+    }
+
+    async function firstSave() {
+      $('retry').hidden = true;
+      $('title').textContent = 'Saving your answer…';
+      $('line').textContent = '';
+      try {
+        const r = await save(null);
+        if (!r || !r.ok) return dead();
+        $('title').textContent = "Thanks, that's saved";
+        $('line').textContent = 'You picked: ' + pick[0];
+        $('ask').textContent = pick[1];
+        $('form').hidden = false;
+        const until = r.access_until ? new Date(r.access_until) : null;
+        if (until && until > new Date()) {
+          const far = until - new Date() > 180 * 86400000;
+          $('until').textContent = until.toLocaleDateString('en-AU', far ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long' });
+          $('back').hidden = false;
+        }
+      } catch (e) {
+        $('title').textContent = "That didn't save";
+        $('line').textContent = 'Check your connection, then try again.';
+        $('retry').hidden = false;
+      }
+    }
+
+    $('retry').addEventListener('click', firstSave);
+    $('note').addEventListener('input', () => { $('err').textContent = ''; });
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const note = $('note').value.trim();
+      if (!note) { $('err').textContent = 'Type something first, or just close this page.'; $('note').focus(); return; }
+      $('send').disabled = true; $('send').textContent = 'Sending…';
+      try {
+        const r = await save(note);
+        if (!r || !r.ok) throw new Error('refused');
+        $('form').hidden = true;
+        $('title').textContent = 'Got it, thank you';
+        $('line').textContent = "We'll read this and use it to make CalCut better.";
+      } catch (err) {
+        $('send').disabled = false; $('send').textContent = 'Send';
+        $('err').textContent = "That didn't send. Check your connection, then try again.";
+      }
+    });
+
+    // Mail scanners open links too: save only in a page someone is looking at.
+    function start() {
+      if (!pick || !/^[0-9a-f-]{36}$/i.test(id)) return dead();
+      if (navigator.webdriver) return;
+      if (document.visibilityState === 'visible') return firstSave();
+      document.addEventListener('visibilitychange', function seen() {
+        if (document.visibilityState !== 'visible') return;
+        document.removeEventListener('visibilitychange', seen);
+        firstSave();
+      });
+    }
+    start();
+  </script>
+</body>
+</html>
